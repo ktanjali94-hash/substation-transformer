@@ -1557,30 +1557,56 @@ const VerificationSuite = {
    8. NAVIGATION & APPLICATION BOOTSTRAP
    ============================================================================ */
 
+function showLabTab(target, clickedButton = null) {
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    b.classList.toggle("active", b === clickedButton);
+  });
+  document.querySelectorAll(".tab-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === `tab-${target}`);
+  });
+  if (target === "simulation") {
+    ThreeSceneManager.handleResize();
+  } else if (target === "results") {
+    ChartManager.updateComparisonChart(SimulationController.getParams());
+  } else if (target === "verification") {
+    VerificationSuite.runAll();
+  }
+}
+
 function setupNavigation() {
-  const navButtons = document.querySelectorAll(".nav-btn");
-  const panels = document.querySelectorAll(".tab-panel");
-
-  navButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-
-      navButtons.forEach((b) => b.classList.toggle("active", b === btn));
-      panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
-
-      if (target === "simulation") {
-        ThreeSceneManager.handleResize();
-      } else if (target === "results") {
-        ChartManager.updateComparisonChart(SimulationController.getParams());
-      } else if (target === "verification") {
-        VerificationSuite.runAll();
-      }
-    });
+  document.querySelectorAll(".lab-sidebar .nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => showLabTab(btn.dataset.tab, btn));
+  });
+  document.querySelectorAll("[data-go]").forEach((btn) => {
+    btn.addEventListener("click", () => showLabTab(btn.dataset.go));
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   setupNavigation();
+
+  const bindQuiz = (formId, scoreId, prefix, answers) => {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      let score = 0;
+      answers.forEach((answer, index) => {
+        const selected = form.querySelector(`input[name="${prefix}${index + 1}"]:checked`);
+        if (selected && selected.value === answer) score += 1;
+      });
+      document.getElementById(scoreId).textContent = `Your score: ${score} / ${answers.length}. ${score === answers.length ? "Excellent work!" : "Review the Theory section and try again."}`;
+    });
+  };
+  bindQuiz("pretest-form", "pretest-score", "pre", ["b","a","b","a","b"]);
+  bindQuiz("posttest-form", "posttest-score", "post", ["a","a","b","a","b"]);
+
+  const feedbackForm = document.getElementById("feedback-form");
+  feedbackForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    document.getElementById("feedback-status").textContent = "Thank you. Your feedback has been recorded in this page session only; it has not been sent to a server.";
+    feedbackForm.reset();
+  });
   ThreeSceneManager.init();
   ChartManager.init();
   SimulationController.init();
